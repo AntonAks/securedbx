@@ -1,7 +1,7 @@
 <template>
   <main class="flex-1 max-w-3xl mx-auto px-6 py-12 w-full">
     <!-- Hero -->
-    <div class="text-center mb-10">
+    <div class="text-center mb-10 web-only">
       <h1 class="text-4xl font-semibold text-gray-900 dark:text-slate-100 mb-3">
         {{ $t('home.hero.title') }}<br>{{ $t('home.hero.titleLine2') }}
       </h1>
@@ -12,6 +12,15 @@
         <div class="rounded-full px-4 py-1.5 text-sm font-medium bg-slate-100 text-slate-600 dark:bg-slate-800/80 dark:text-slate-300 backdrop-blur">
           {{ statsStore.text || $t('home.hero.loading') }}
         </div>
+      </div>
+      <!-- mobile only: desktop Chrome also fires beforeinstallprompt, but the app is a phone thing -->
+      <div v-if="installPrompt" class="mt-4 justify-center hidden [@media(pointer:coarse)]:flex">
+        <button @click="promptInstall" class="btn-primary btn-auto inline-flex items-center gap-2 text-sm">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/>
+          </svg>
+          {{ $t('home.hero.installApp') }}
+        </button>
       </div>
     </div>
 
@@ -46,8 +55,8 @@
         </div>
       </div>
 
-      <LinkUpload v-if="linkTab === 'file'" />
-      <TextUpload v-if="linkTab === 'text'" />
+      <LinkUpload v-if="linkTab === 'file'" :initial-files="sharedFiles" />
+      <TextUpload v-if="linkTab === 'text'" :initial-text="sharedText" />
     </section>
 
     <!-- PIN Upload Result -->
@@ -101,7 +110,7 @@
     </section>
 
     <!-- Features Section -->
-    <section class="text-center">
+    <section class="text-center web-only">
       <h3 class="text-xl font-semibold text-gray-900 dark:text-slate-100 mb-8">{{ $t('home.features.heading') }}</h3>
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         <div class="flex flex-col items-center">
@@ -136,7 +145,7 @@
     </section>
 
     <!-- This Service Is For You If... -->
-    <section class="bg-gray-50 dark:bg-slate-900/60 rounded-xl border border-gray-200 dark:border-slate-700 p-8 mt-8">
+    <section class="bg-gray-50 dark:bg-slate-900/60 rounded-xl border border-gray-200 dark:border-slate-700 p-8 mt-8 web-only">
       <h3 class="text-xl font-semibold text-gray-900 dark:text-slate-100 mb-6 text-center">{{ $t('home.forYou.heading') }}</h3>
       <ul class="text-gray-600 dark:text-slate-300 space-y-3">
         <li class="flex items-start">
@@ -163,7 +172,7 @@
     </section>
 
     <!-- CLI Teaser -->
-    <section class="bg-gray-50 dark:bg-slate-900/60 rounded-xl border border-gray-200 dark:border-slate-700 p-8 mt-8">
+    <section class="bg-gray-50 dark:bg-slate-900/60 rounded-xl border border-gray-200 dark:border-slate-700 p-8 mt-8 web-only">
       <div class="text-center mb-5">
         <h3 class="text-xl font-semibold text-gray-900 dark:text-slate-100 mb-2">{{ $t('home.cli.heading') }}</h3>
         <p class="text-gray-600 dark:text-slate-400">{{ $t('home.cli.description') }}</p>
@@ -186,6 +195,8 @@ Enter PIN: ****</code></pre>
 import { ref, computed, onMounted, inject, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStatsStore } from '../stores/stats.js';
+import { takeShare } from '../shareTarget.js';
+import { installPrompt, promptInstall } from '../installPrompt.js';
 import { useClipboard } from '../composables/useClipboard.js';
 import MethodSelector from '../components/MethodSelector.vue';
 import PinUpload from './home/PinUpload.vue';
@@ -211,7 +222,20 @@ const ttlLabel = computed(() => {
 
 const homeResetKey = inject('homeResetKey');
 
-onMounted(() => statsStore.load());
+const sharedFiles = ref(null);
+const sharedText = ref('');
+
+onMounted(async () => {
+    statsStore.load();
+    // Payload stashed by sw.js when Android shares into the app
+    const shared = await takeShare().catch(() => null);
+    if (shared) {
+        sharedFiles.value = shared.files;
+        sharedText.value = [shared.title, shared.text, shared.url].filter(Boolean).join('\n');
+        selectedMethod.value = 'link';
+        linkTab.value = shared.files.length ? 'file' : 'text';
+    }
+});
 
 watch(homeResetKey, () => {
     selectedMethod.value = null;

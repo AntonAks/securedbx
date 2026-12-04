@@ -131,7 +131,7 @@ import { useI18n } from 'vue-i18n';
 import ProgressBar from '../../components/ProgressBar.vue';
 import { useRecaptcha } from '../../composables/useRecaptcha.js';
 import { useClipboard } from '../../composables/useClipboard.js';
-import { API_BASE } from '../../lib/api.js';
+import { API_BASE, geoRestrictedError } from '../../lib/api.js';
 import { formatFileSize, formatTimeRemaining, getCurrentTimestamp } from '../../lib/utils.js';
 import * as CryptoModule from '../../lib/crypto.js';
 
@@ -187,7 +187,11 @@ async function checkVaultAvailability() {
 
         if (response.status === 404) { showError(t('download.vault.vaultNotFound')); return; }
         if (response.status === 410) { showError(t('download.vault.vaultExpired')); return; }
-        if (!response.ok) throw new Error(`API error: ${response.status}`);
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            if (geoRestrictedError(errorData)) { showError(t('components.geo.blocked')); return; }
+            throw new Error(`API error: ${response.status}`);
+        }
 
         const metadata = await response.json();
         if (!metadata.available) { showError(t('download.vault.vaultUnavailable')); return; }
@@ -259,6 +263,7 @@ async function handleVaultDownload() {
 
         if (!response.ok) {
             const errorData = await response.json().catch(() => ({}));
+            if (geoRestrictedError(errorData)) throw new Error(t('components.geo.blocked'));
             throw new Error(errorData.error || `Download failed: ${response.status}`);
         }
 

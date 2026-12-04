@@ -11,6 +11,7 @@
 - **Zero-knowledge architecture** — The server never sees your encryption keys or unencrypted content
 - **One-time access** — Each file/text can only be viewed once, then it's automatically deleted
 - **Network failure protection** — 10-minute retry window if download is interrupted
+- **Country restriction** — Optionally limit a secret to chosen countries. The country list is never in the link: tell the recipient separately, like a password. Server-enforced, so treat it as one more thing the recipient must know, not as encryption.
 
 ### 📝 Four Sharing Modes
 - **URL Link** — Share files or text via encrypted URL. Key is embedded in the URL fragment (one-time access)

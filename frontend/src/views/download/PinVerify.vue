@@ -108,7 +108,8 @@
 </template>
 
 <script setup>
-import { ref, computed, onUnmounted, nextTick } from 'vue';
+import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue';
+import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import PinCodeEntry from '../../components/PinCodeEntry.vue';
 import ProgressBar from '../../components/ProgressBar.vue';
@@ -154,6 +155,15 @@ const timerClasses = computed(() => {
 
 onUnmounted(() => {
     if (timerInterval) clearInterval(timerInterval);
+});
+
+// Code handed over by the home-page receive strip (?code=482973)
+const route = useRoute();
+onMounted(() => {
+    const code = route.query.code;
+    if (typeof code === 'string' && /^\d{6}$/.test(code)) {
+        handleCodeSubmit(code);
+    }
 });
 
 async function handleCodeSubmit(code) {

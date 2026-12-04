@@ -198,7 +198,7 @@ resource "aws_cloudfront_distribution" "main" {
 
     forwarded_values {
       query_string = true
-      headers      = ["Accept", "Content-Type", "Authorization", "X-CLI-API-Key"]
+      headers      = ["Accept", "Content-Type", "Authorization", "X-CLI-API-Key", "CloudFront-Viewer-Country"]
 
       cookies {
         forward = "none"
@@ -222,7 +222,7 @@ resource "aws_cloudfront_distribution" "main" {
 
     forwarded_values {
       query_string = true
-      headers      = ["Accept", "Content-Type", "Authorization", "X-CLI-API-Key"]
+      headers      = ["Accept", "Content-Type", "Authorization", "X-CLI-API-Key", "CloudFront-Viewer-Country"]
 
       cookies {
         forward = "none"

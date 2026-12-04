@@ -1,7 +1,9 @@
 <template>
   <div>
-    <h2 class="text-2xl font-semibold text-gray-900 dark:text-slate-100 mb-6 text-center">{{ $t('download.pin.title') }}</h2>
-    <p class="text-gray-600 dark:text-slate-400 text-center mb-6">{{ $t('download.pin.enterCode') }}</p>
+    <template v-if="!hideHeader">
+      <h2 class="text-2xl font-semibold text-gray-900 dark:text-slate-100 mb-6 text-center">{{ $t('download.pin.title') }}</h2>
+      <p class="text-gray-600 dark:text-slate-400 text-center mb-6">{{ $t('download.pin.enterCode') }}</p>
+    </template>
 
     <div class="flex gap-2 sm:gap-3 justify-center mb-6" ref="boxContainer">
       <input
@@ -20,7 +22,7 @@
     </div>
 
     <button class="btn-primary" :disabled="!isComplete || loading" @click="$emit('submit', code)">
-      {{ loading ? $t('download.pin.verifying') : $t('download.pin.continue') }}
+      {{ loading ? $t('download.pin.verifying') : (submitLabel || $t('download.pin.continue')) }}
     </button>
 
     <div v-if="error" class="mt-4 p-3 bg-red-500/10 border border-red-500 rounded-lg text-red-600 dark:text-red-400 text-sm text-center">
@@ -34,9 +36,12 @@
 <script setup>
 import { ref, computed, onMounted, nextTick } from 'vue';
 
-defineProps({
+const props = defineProps({
     error: { type: String, default: '' },
     loading: { type: Boolean, default: false },
+    hideHeader: { type: Boolean, default: false },
+    autofocus: { type: Boolean, default: true },
+    submitLabel: { type: String, default: '' },
 });
 
 defineEmits(['submit']);
@@ -50,6 +55,7 @@ const isComplete = computed(() => code.value.length === 6 && /^\d{6}$/.test(code
 defineExpose({ code, clear });
 
 onMounted(() => {
+    if (!props.autofocus) return;
     nextTick(() => {
         if (digitInputs.value[0]) digitInputs.value[0].focus();
     });

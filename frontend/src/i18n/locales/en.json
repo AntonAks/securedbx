@@ -37,7 +37,8 @@
       "usePinIf": "Use PIN if:",
       "pinReason1": "Sending from phone to computer",
       "pinReason2": "Don't want to copy long URLs",
-      "pinReason3": "Want a simple code to type"
+      "pinReason3": "Want a simple code to type",
+      "receiveHeading": "Have a code? Get your file"
     },
     "backToMethods": "← Back to methods",
     "tabs": {

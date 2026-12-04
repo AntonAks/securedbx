@@ -5,19 +5,24 @@ import os
 from typing import Any
 
 from shared.constants import DOWNLOAD_URL_EXPIRY_SECONDS
-from shared.dynamo import increment_download_counter, verify_pin_and_download
+from shared.dynamo import (
+    get_file_record,
+    increment_download_counter,
+    verify_pin_and_download,
+)
 from shared.exceptions import (
     FileAlreadyDownloadedError,
     FileExpiredError,
     FileLockedException,
     FileNotFoundError,
+    GeoRestrictedError,
     SessionExpiredError,
     ValidationError,
 )
 from shared.request_helpers import parse_json_body
 from shared.response import error_response, success_response
 from shared.s3 import generate_download_url
-from shared.security import require_cloudfront_and_auth
+from shared.security import ensure_geo_allowed, require_cloudfront_and_auth
 from shared.validation import validate_pin, validate_pin_file_id
 
 logger = logging.getLogger(__name__)
@@ -42,6 +47,13 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
 
         validate_pin_file_id(file_id)
         validate_pin(pin)
+
+        # Extra read so the geo check runs before verify_pin_and_download, which
+        # decrements attempts_left and can lock the record for 12 hours
+        existing = get_file_record(TABLE_NAME, file_id)
+        if not existing:
+            raise FileNotFoundError("File not found")
+        ensure_geo_allowed(existing, event)
 
         record = verify_pin_and_download(TABLE_NAME, file_id, pin)
 
@@ -84,6 +96,8 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
                 }
             )
 
+    except GeoRestrictedError as e:
+        return error_response(str(e), 403, code="geo_restricted")
     except ValidationError as e:
         msg = str(e)
         if "attempts left" in msg:

@@ -4,17 +4,18 @@ import logging
 import os
 from typing import Any
 
-from shared.dynamo import initiate_pin_session
+from shared.dynamo import get_file_record, initiate_pin_session
 from shared.exceptions import (
     FileAlreadyDownloadedError,
     FileExpiredError,
     FileLockedException,
     FileNotFoundError,
+    GeoRestrictedError,
     ValidationError,
 )
 from shared.request_helpers import parse_json_body
 from shared.response import error_response, success_response
-from shared.security import require_cloudfront_and_auth
+from shared.security import ensure_geo_allowed, require_cloudfront_and_auth
 from shared.validation import validate_pin_file_id
 
 logger = logging.getLogger(__name__)
@@ -36,6 +37,13 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
         file_id = body.get("file_id")
         validate_pin_file_id(file_id)
 
+        # Geo check before the session opens: session_expires lives on the
+        # record, so an opened session is usable by anyone with the 6 digits
+        record = get_file_record(TABLE_NAME, file_id)
+        if not record:
+            raise FileNotFoundError("File not found")
+        ensure_geo_allowed(record, event)
+
         result = initiate_pin_session(TABLE_NAME, file_id)
 
         logger.info(f"PIN session initiated: file_id={file_id}")
@@ -48,6 +56,8 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
             }
         )
 
+    except GeoRestrictedError as e:
+        return error_response(str(e), 403, code="geo_restricted")
     except ValidationError as e:
         logger.warning(f"Validation error: {e}")
         return error_response(str(e), 400)

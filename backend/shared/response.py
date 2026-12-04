@@ -50,6 +50,7 @@ def error_response(
     message: str,
     status_code: int = 400,
     additional_headers: dict | None = None,
+    code: str | None = None,
 ) -> dict[str, Any]:
     """
     Build error API response.
@@ -58,6 +59,8 @@ def error_response(
         message: Error message to return to client
         status_code: HTTP status code (default: 400)
         additional_headers: Optional additional headers to include
+        code: Optional stable machine-readable error code for clients that need
+            to localise the message (e.g. "geo_restricted")
 
     Returns:
         Lambda response dict with statusCode, headers, and error body
@@ -74,10 +77,14 @@ def error_response(
     if additional_headers:
         headers.update(additional_headers)
 
+    body: dict[str, Any] = {"error": message}
+    if code:
+        body["code"] = code
+
     return {
         "statusCode": status_code,
         "headers": headers,
-        "body": json_dumps({"error": message}),
+        "body": json_dumps(body),
     }
 
 

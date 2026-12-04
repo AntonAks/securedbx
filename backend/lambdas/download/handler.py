@@ -11,12 +11,13 @@ from shared.exceptions import (
     FileExpiredError,
     FileNotFoundError,
     FileReservedError,
+    GeoRestrictedError,
     ValidationError,
 )
 from shared.request_helpers import get_path_parameter
 from shared.response import error_response, success_response
 from shared.s3 import generate_download_url
-from shared.security import require_cloudfront_and_auth
+from shared.security import ensure_geo_allowed, require_cloudfront_and_auth
 from shared.validation import validate_file_id
 
 logger = logging.getLogger(__name__)
@@ -57,6 +58,9 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
         initial_record = get_file_record(TABLE_NAME, file_id)
         if not initial_record:
             raise FileNotFoundError("File not found")
+
+        # Geo check before any mutation: a blocked attempt must not burn the secret
+        ensure_geo_allowed(initial_record, event)
 
         access_mode = initial_record.get("access_mode", "one_time")
 
@@ -114,6 +118,9 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
                     "access_mode": access_mode,
                 }
             )
+
+    except GeoRestrictedError as e:
+        return error_response(str(e), 403, code="geo_restricted")
 
     except ValidationError as e:
         logger.warning(f"Validation error: {e}")

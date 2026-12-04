@@ -1,7 +1,7 @@
 <template>
   <section class="bg-gray-50 dark:bg-slate-900/60 rounded-xl border border-gray-200 dark:border-slate-700 p-8 mb-8">
     <h2 class="text-2xl font-semibold text-gray-900 dark:text-slate-100 mb-6 text-center">{{ $t('home.methods.heading') }}</h2>
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 justify-center mb-6">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 justify-center mb-6 sm:max-w-xl sm:mx-auto">
       <button @click="$emit('select', 'pin')" class="p-6 bg-white dark:bg-slate-800 rounded-xl border-2 border-gray-200 dark:border-slate-700 hover:border-blue-500 dark:hover:border-blue-500 transition-all text-center cursor-pointer group">
         <div class="text-3xl mb-3">&#128273;</div>
         <h3 class="text-lg font-semibold text-gray-900 dark:text-slate-100 mb-1">{{ $t('home.methods.pin') }}</h3>
@@ -14,12 +14,6 @@
         <p class="text-gray-500 dark:text-slate-400 text-sm mb-2">{{ $t('home.methods.linkDesc') }}</p>
         <span class="text-xs text-gray-400 dark:text-slate-500">{{ $t('home.methods.linkNote') }}</span>
       </button>
-      <router-link to="/download" class="p-6 bg-white dark:bg-slate-800 rounded-xl border-2 border-gray-200 dark:border-slate-700 hover:border-green-500 dark:hover:border-green-500 transition-all text-center cursor-pointer group">
-        <div class="text-3xl mb-3">&#128229;</div>
-        <h3 class="text-lg font-semibold text-gray-900 dark:text-slate-100 mb-1">{{ $t('home.methods.download') }}</h3>
-        <p class="text-gray-500 dark:text-slate-400 text-sm mb-2">{{ $t('home.methods.downloadDesc') }}</p>
-        <span class="text-xs text-gray-400 dark:text-slate-500">{{ $t('home.methods.downloadNote') }}</span>
-      </router-link>
     </div>
     <div class="text-center">
       <button @click="showHelp = true" class="text-sm text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-300 underline">{{ $t('home.methods.helpTitle') }}</button>
@@ -51,12 +45,28 @@
       </div>
     </div>
   </section>
+
+  <!-- Receive block: the other half of the journey — visitors who already hold a code -->
+  <section class="bg-gray-50 dark:bg-slate-900/60 rounded-xl border border-gray-200 dark:border-slate-700 p-6 mb-8">
+    <h3 class="text-lg font-semibold text-gray-900 dark:text-slate-100 mb-4 text-center">
+      {{ $t('home.methods.receiveHeading') }}
+    </h3>
+    <PinCodeEntry hide-header :autofocus="false" :submit-label="$t('home.methods.download')" @submit="goDownload" />
+  </section>
 </template>
 
 <script setup>
 import { ref } from 'vue';
+import { useRouter } from 'vue-router';
+import PinCodeEntry from './PinCodeEntry.vue';
 
 defineEmits(['select']);
 
 const showHelp = ref(false);
+
+const router = useRouter();
+
+function goDownload(code) {
+    router.push({ path: '/download', query: { code } });
+}
 </script>

@@ -51,6 +51,7 @@ def create_file_record(
     access_mode: str = ACCESS_MODE_ONE_TIME,
     salt: str | None = None,
     encrypted_key: str | None = None,
+    allowed_countries: list[str] | None = None,
 ) -> dict[str, Any]:
     """
     Create a new file or text secret record in DynamoDB.
@@ -67,6 +68,8 @@ def create_file_record(
         access_mode: "one_time" (default) or "multi" for vault
         salt: Base64 salt for PBKDF2 (required for multi access)
         encrypted_key: Base64 encrypted AES key (required for multi access)
+        allowed_countries: Optional ISO-3166-1 alpha-2 codes; when non-empty the
+            secret only opens from those countries
 
     Returns:
         Created record
@@ -99,6 +102,11 @@ def create_file_record(
     if salt:
         record["salt"] = salt
         record["encrypted_key"] = encrypted_key
+
+    # Geo restriction - attribute is omitted entirely when unrestricted, so
+    # existing records keep their current shape
+    if allowed_countries:
+        record["allowed_countries"] = allowed_countries
 
     # Multi-access specific fields
     if access_mode == ACCESS_MODE_MULTI:
@@ -554,6 +562,7 @@ def create_pin_file_record(
     encrypted_text: str | None = None,
     file_name: str | None = None,
     one_time: bool = True,
+    allowed_countries: list[str] | None = None,
 ) -> dict[str, Any]:
     """
     Create a DynamoDB record for PIN-based sharing.
@@ -572,6 +581,8 @@ def create_pin_file_record(
         s3_key: S3 object key (required for files)
         encrypted_text: Base64 encrypted text (required for text secrets)
         one_time: If True, delete after first download (default: True)
+        allowed_countries: Optional ISO-3166-1 alpha-2 codes; when non-empty the
+            secret only opens from those countries
 
     Returns:
         Created record
@@ -608,6 +619,11 @@ def create_pin_file_record(
         if not encrypted_text:
             raise ValueError("encrypted_text required for text content_type")
         record["encrypted_text"] = encrypted_text
+
+    # Geo restriction - attribute is omitted entirely when unrestricted, so
+    # existing records keep their current shape
+    if allowed_countries:
+        record["allowed_countries"] = allowed_countries
 
     try:
         table.put_item(Item=record, ConditionExpression="attribute_not_exists(file_id)")

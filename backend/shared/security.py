@@ -12,6 +12,8 @@ from typing import Any
 import boto3
 import requests
 
+from shared.exceptions import GeoRestrictedError
+
 logger = logging.getLogger(__name__)
 
 # Constants
@@ -350,3 +352,67 @@ def require_cloudfront_and_auth(handler: Callable) -> Callable:
         return handler(event, context)
 
     return wrapper
+
+
+# CloudFront's sentinel when it cannot resolve the viewer's country
+UNKNOWN_COUNTRY = "ZZ"
+
+# Refusal copy: names the reason, never the allowed countries. The allowlist is
+# a second factor the sender shares out of band, like a Vault password.
+GEO_REFUSAL_MESSAGE = (
+    "The author restricted access by country. "
+    "You are opening from a different network - use the one you were told."
+)
+
+
+def get_viewer_country(event: dict[str, Any]) -> str | None:
+    """
+    Read the viewer's country from the CloudFront-Viewer-Country header.
+
+    The header is only present when whitelisted in the CloudFront cache
+    behavior (terraform/modules/cdn/main.tf).
+
+    Args:
+        event: Lambda event from API Gateway
+
+    Returns:
+        Uppercase alpha-2 code, or None if the header is absent or empty
+    """
+    headers = event.get("headers") or {}
+    headers_lower = {k.lower(): v for k, v in headers.items()}
+    country = (headers_lower.get("cloudfront-viewer-country") or "").strip().upper()
+    return country or None
+
+
+def ensure_geo_allowed(record: dict[str, Any], event: dict[str, Any]) -> None:
+    """
+    Enforce a record's country allowlist against the viewer's country.
+
+    Call this immediately after reading the record and BEFORE any state
+    mutation, so a blocked attempt never burns a one-time secret or consumes a
+    PIN attempt.
+
+    Fails closed: a restricted record is unreachable when the country is
+    unknown. The "allow in dev if not configured" leniency used for
+    CLOUDFRONT_SECRET is deliberately not repeated here - it would become a
+    hole if the header ever fell out of the CloudFront whitelist.
+
+    Args:
+        record: DynamoDB record, possibly holding "allowed_countries"
+        event: Lambda event from API Gateway
+
+    Raises:
+        GeoRestrictedError: If the record is restricted and the viewer's
+            country is unknown or not allowed
+    """
+    allowed = record.get("allowed_countries") or []
+    if not allowed:
+        return
+
+    country = get_viewer_country(event)
+    if country is None or country == UNKNOWN_COUNTRY or country not in set(allowed):
+        logger.warning(
+            f"Geo-restricted access blocked: file_id={record.get('file_id')}, "
+            f"viewer_country={country or 'unknown'}"
+        )
+        raise GeoRestrictedError(GEO_REFUSAL_MESSAGE)

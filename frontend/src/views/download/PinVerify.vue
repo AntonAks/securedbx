@@ -5,6 +5,11 @@
       <PinCodeEntry :error="codeError" :loading="codeLoading" @submit="handleCodeSubmit" ref="codeEntryRef" />
     </section>
 
+    <!-- Verifying a code passed in the URL -->
+    <section v-if="step === 'loading'" class="bg-gray-50 dark:bg-slate-900/60 rounded-xl border border-gray-200 dark:border-slate-700 p-8 text-center">
+      <p class="text-gray-600 dark:text-slate-400">{{ $t('download.pin.verifying') }}</p>
+    </section>
+
     <!-- PIN Entry with Timer -->
     <section v-if="step === 'pin'" class="bg-gray-50 dark:bg-slate-900/60 rounded-xl border border-gray-200 dark:border-slate-700 p-8">
       <div class="flex items-center justify-between mb-4">
@@ -124,7 +129,13 @@ const PIN_REGEX = /^[a-zA-Z0-9]{4}$/;
 const { getToken } = useRecaptcha();
 const { copied: textCopied, copy } = useClipboard();
 
-const step = ref('code');
+// Code handed over by the home-page receive block (?code=482973):
+// start in 'loading' so the empty code boxes never flash before the API answers.
+const route = useRoute();
+const presetCode = typeof route.query.code === 'string' && /^\d{6}$/.test(route.query.code)
+    ? route.query.code
+    : '';
+const step = ref(presetCode ? 'loading' : 'code');
 const fileId = ref('');
 const sessionExpires = ref(0);
 const attemptsLeft = ref(3);
@@ -157,13 +168,11 @@ onUnmounted(() => {
     if (timerInterval) clearInterval(timerInterval);
 });
 
-// Code handed over by the home-page receive strip (?code=482973)
-const route = useRoute();
-onMounted(() => {
-    const code = route.query.code;
-    if (typeof code === 'string' && /^\d{6}$/.test(code)) {
-        handleCodeSubmit(code);
-    }
+onMounted(async () => {
+    if (!presetCode) return;
+    await handleCodeSubmit(presetCode);
+    // any failure path leaves step untouched — show the entry with its error
+    if (step.value === 'loading') step.value = 'code';
 });
 
 async function handleCodeSubmit(code) {

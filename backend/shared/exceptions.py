@@ -47,3 +47,9 @@ class SessionExpiredError(SdbxError):
     """PIN entry session has expired."""
 
     pass
+
+
+class CountryNotAllowedError(SdbxError):
+    """Viewer's country is not in the secret's allowlist."""
+
+    pass

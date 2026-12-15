@@ -11,6 +11,7 @@
 - **Zero-knowledge architecture** — The server never sees your encryption keys or unencrypted content
 - **One-time access** — Each file/text can only be viewed once, then it's automatically deleted
 - **Network failure protection** — 10-minute retry window if download is interrupted
+- **Country allowlist** — Optionally allow a secret to open only from chosen countries. The country list is never in the link: tell the recipient separately, like a password. Server-enforced, so treat it as one more thing the recipient must know, not as encryption.
 
 ### 📝 Four Sharing Modes
 - **URL Link** — Share files or text via encrypted URL. Key is embedded in the URL fragment (one-time access)
@@ -490,7 +491,7 @@ Planned features for securedbx:
 - ✅ **PIN Code Sharing** - Share via numeric PIN with PBKDF2 key derivation and configurable access mode
 - ✅ **Short URLs** - Shorter file IDs for cleaner links
 - ✅ **CLI Client** - Command-line tool (`sdbx`) for sending and receiving encrypted files/secrets
-- 📋 **IP/Geo Restriction** - Restrict downloads by country or IP
+- ✅ **IP/Geo Restriction** - Per-secret country allowlist, enforced from the CloudFront viewer-country header
 - 📋 **Self-destructing Voice Message** - Encrypted audio messages
 - 📋 **Dead Man's Switch** - Auto-share if user doesn't check in
 

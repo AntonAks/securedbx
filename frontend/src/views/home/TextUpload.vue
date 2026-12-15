@@ -62,6 +62,7 @@
     </div>
 
     <TtlSelector ref="ttlRef" :limitTo24h="multiDownload" />
+    <CountrySelector v-model="allowedCountries" />
 
     <button class="btn-primary" :disabled="text.trim().length === 0 || upload.uploading.value" @click="handleUpload">
       {{ $t('upload.text.encryptShare') }}
@@ -76,6 +77,7 @@ import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import TtlSelector from '../../components/TtlSelector.vue';
+import CountrySelector from '../../components/CountrySelector.vue';
 import ProgressBar from '../../components/ProgressBar.vue';
 import { useUpload } from '../../composables/useUpload.js';
 import { useRecaptcha } from '../../composables/useRecaptcha.js';
@@ -89,6 +91,7 @@ const upload = useUpload();
 const { getToken } = useRecaptcha();
 const { copied: passwordCopied, copy: copyToClipboard } = useClipboard();
 const ttlRef = ref(null);
+const allowedCountries = ref([]);
 const text = ref('');
 
 const props = defineProps({ initialText: { type: String, default: '' } });
@@ -155,6 +158,7 @@ async function handleUpload() {
                     encrypted_text: encryptedTextBase64,
                     ttl,
                     access_mode: accessMode,
+                    allowed_countries: allowedCountries.value,
                     salt: saltBase64,
                     encrypted_key: encryptedKeyBase64,
                     text_size: textBuffer.byteLength,
@@ -194,6 +198,7 @@ async function handleUpload() {
                     encrypted_text: base64Text,
                     ttl,
                     access_mode: accessMode,
+                    allowed_countries: allowedCountries.value,
                     text_size: textBuffer.byteLength,
                     recaptcha_token: recaptchaToken,
                 }),

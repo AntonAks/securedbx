@@ -6,6 +6,8 @@ from typing import Any
 from .constants import (
     ALLOWED_ACCESS_MODES,
     ALLOWED_TTL_VALUES,
+    ISO_3166_1_ALPHA_2,
+    MAX_ALLOWED_COUNTRIES,
     MAX_CUSTOM_TTL_MINUTES,
     MAX_FILE_SIZE_BYTES,
     MAX_FILE_SIZE_MB,
@@ -175,3 +177,48 @@ def validate_pin_file_id(file_id: Any) -> None:
         raise ValidationError("File ID must be a string")
     if not PIN_FILE_ID_PATTERN.match(file_id):
         raise ValidationError("File ID must be exactly 6 digits")
+
+
+def validate_allowed_countries(value: Any) -> list[str]:
+    """
+    Validate and normalise a per-secret country allowlist.
+
+    Codes are upper-cased before checking membership, so "ua" is accepted and
+    stored as "UA". Unknown codes are rejected rather than ignored: a secret
+    restricted to a non-existent code can never be opened and cannot be fixed.
+
+    Args:
+        value: None, an empty list (no restriction), or a list of alpha-2 codes
+
+    Returns:
+        Normalised uppercase codes, duplicates collapsed, original order kept.
+        An empty list means no restriction.
+
+    Raises:
+        ValidationError: If the value is not a list of known alpha-2 codes,
+            or holds more than MAX_ALLOWED_COUNTRIES entries
+    """
+    if value is None:
+        return []
+
+    if not isinstance(value, list):
+        raise ValidationError("allowed_countries must be a list")
+
+    if not value:
+        return []
+
+    if not all(isinstance(code, str) for code in value):
+        raise ValidationError("allowed_countries entries must be strings")
+
+    normalised: list[str] = []
+    for code in value:
+        upper = code.strip().upper()
+        if upper not in ISO_3166_1_ALPHA_2:
+            raise ValidationError(f"Unknown country code: {code}")
+        if upper not in normalised:
+            normalised.append(upper)
+
+    if len(normalised) > MAX_ALLOWED_COUNTRIES:
+        raise ValidationError(f"allowed_countries accepts at most {MAX_ALLOWED_COUNTRIES} entries")
+
+    return normalised

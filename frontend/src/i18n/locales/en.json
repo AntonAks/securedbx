@@ -335,6 +335,18 @@
     "copyQrFailed": "Browser does not support copying images. Use \"Download QR\" instead."
   },
   "components": {
+    "geo": {
+      "label": "Allowed countries",
+      "enable": "Open only from chosen countries",
+      "addCountry": "Add an allowed country…",
+      "remove": "Remove {country}",
+      "rule": "Opens only from these countries. Everywhere else is refused.",
+      "pickAtLeastOne": "Pick at least one country, or the limit will not apply.",
+      "shareSeparately": "The country is not in the link — tell the recipient separately, like a password.",
+      "notCrypto": "The server enforces the check — this is not encryption.",
+      "maxReached": "Up to {max} countries.",
+      "blocked": "The author allowed this secret only from certain countries. You are opening from a different network — use the one you were told."
+    },
     "dropZone": {
       "dragDrop": "Drag & drop files here (max 10)",
       "orBrowse": "or click to browse • 500 MB total limit"

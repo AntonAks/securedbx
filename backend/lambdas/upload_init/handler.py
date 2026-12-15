@@ -19,6 +19,7 @@ from shared.s3 import generate_upload_url
 from shared.security import hash_ip_secure, require_cloudfront_and_auth
 from shared.validation import (
     validate_access_mode,
+    validate_allowed_countries,
     validate_encrypted_key,
     validate_file_size,
     validate_salt,
@@ -62,7 +63,8 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
         "content_type": "file",
         "file_size": 1024,
         "ttl": "1h",
-        "recaptcha_token": "token"
+        "recaptcha_token": "token",
+        "allowed_countries": ["UA", "PL"]  // optional, any mode; opens only from these
     }
 
     Expected request body (text):
@@ -114,6 +116,7 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
         # Validate TTL and access mode
         validate_ttl(ttl)
         validate_access_mode(access_mode)
+        allowed_countries = validate_allowed_countries(body.get("allowed_countries"))
 
         salt = None
         encrypted_key = None
@@ -171,6 +174,7 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
                 access_mode=access_mode,
                 salt=salt,
                 encrypted_key=encrypted_key,
+                allowed_countries=allowed_countries,
             )
 
             logger.info(
@@ -201,6 +205,7 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
                 access_mode=access_mode,
                 salt=salt,
                 encrypted_key=encrypted_key,
+                allowed_countries=allowed_countries,
             )
 
             upload_url = generate_upload_url(

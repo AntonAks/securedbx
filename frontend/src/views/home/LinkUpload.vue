@@ -52,6 +52,7 @@
     </div>
 
     <TtlSelector ref="ttlRef" :limitTo24h="multiDownload" />
+    <CountrySelector v-model="allowedCountries" />
 
     <button class="btn-primary" :disabled="selectedFiles.length === 0 || upload.uploading.value" @click="handleUpload">
       {{ $t('upload.link.encryptUpload') }}
@@ -68,6 +69,7 @@ import { useI18n } from 'vue-i18n';
 import DropZone from '../../components/DropZone.vue';
 import FileList from '../../components/FileList.vue';
 import TtlSelector from '../../components/TtlSelector.vue';
+import CountrySelector from '../../components/CountrySelector.vue';
 import ProgressBar from '../../components/ProgressBar.vue';
 import { useUpload } from '../../composables/useUpload.js';
 import { useRecaptcha } from '../../composables/useRecaptcha.js';
@@ -82,6 +84,7 @@ const upload = useUpload();
 const { getToken } = useRecaptcha();
 const { copied: passwordCopied, copy: copyToClipboard } = useClipboard();
 const ttlRef = ref(null);
+const allowedCountries = ref([]);
 const selectedFiles = ref([]);
 
 const props = defineProps({ initialFiles: { type: Array, default: null } });
@@ -170,6 +173,7 @@ async function handleUpload() {
                     file_size: fileSize,
                     ttl,
                     access_mode: accessMode,
+                    allowed_countries: allowedCountries.value,
                     salt: saltBase64,
                     encrypted_key: encryptedKeyBase64,
                     recaptcha_token: recaptchaToken,
@@ -210,6 +214,7 @@ async function handleUpload() {
                     file_size: fileSize,
                     ttl,
                     access_mode: accessMode,
+                    allowed_countries: allowedCountries.value,
                     recaptcha_token: recaptchaToken,
                 }),
             });

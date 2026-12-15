@@ -1,8 +1,9 @@
 <template>
   <div class="mb-6">
+    <label class="block text-gray-700 dark:text-slate-300 font-medium mb-3">{{ $t('components.geo.label') }}</label>
     <label class="flex items-center cursor-pointer">
       <input type="checkbox" v-model="enabled" class="mr-2 text-blue-600 focus:ring-blue-500">
-      <span class="text-gray-700 dark:text-slate-300 font-medium">{{ $t('components.geo.enable') }}</span>
+      <span class="text-gray-700 dark:text-slate-300">{{ $t('components.geo.enable') }}</span>
     </label>
 
     <div v-if="enabled" class="mt-3 p-3 bg-gray-100 dark:bg-slate-800 rounded-lg border border-gray-200 dark:border-slate-700">
@@ -32,7 +33,10 @@
         <option v-for="country in available" :key="country.code" :value="country.code">{{ country.name }}</option>
       </select>
 
-      <p class="text-gray-500 dark:text-slate-400 text-sm mt-2">{{ $t('components.geo.shareSeparately') }}</p>
+      <p v-if="selected.length" class="text-gray-700 dark:text-slate-300 text-sm mt-3">{{ $t('components.geo.rule') }}</p>
+      <p v-else class="text-amber-600 dark:text-amber-400 text-sm mt-3">{{ $t('components.geo.pickAtLeastOne') }}</p>
+
+      <p class="text-gray-500 dark:text-slate-400 text-sm mt-3">{{ $t('components.geo.shareSeparately') }}</p>
       <p class="text-gray-500 dark:text-slate-400 text-sm mt-1">{{ $t('components.geo.notCrypto') }}</p>
       <p v-if="selected.length >= MAX_COUNTRIES" class="text-amber-600 dark:text-amber-400 text-sm mt-1">
         {{ $t('components.geo.maxReached', { max: MAX_COUNTRIES }) }}

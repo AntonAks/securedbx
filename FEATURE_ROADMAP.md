@@ -11,10 +11,10 @@
 | 1 | Multiple Files / Zip Bundle | Core | Medium | ✅ Done |
 | 2 | Custom Expiration Times | UX | Low | ✅ Done |
 | 3 | Vault (Password Protection) | Security | Medium | ✅ Done |
-| 4 | IP/Geo Restriction | Security | Medium | 📋 Planned |
+| 4 | IP/Geo Restriction | Security | Medium | ✅ Done |
 | 5 | Self-destructing Voice Message | New Content Type | Medium-High | 📋 Planned |
 | 6 | Dead Man's Switch | Unique | High | 📋 Planned |
-| 7 | Short URLs | UX | Low-Medium | 📋 Planned |
+| 7 | Short URLs | UX | Low-Medium | ✅ Done |
 
 ---
 
@@ -25,11 +25,11 @@
 
 ### Security
 - ✅ **Vault (Password Protection)** - Password-protected multi-access sharing with PBKDF2
-- 📋 **IP/Geo Restriction** - Restrict downloads by country or IP range
+- ✅ **IP/Geo Restriction** - Per-secret country allowlist, enforced from the CloudFront viewer-country header
 
 ### UX Improvements
 - ✅ **Custom Expiration Times** - Precise expiration (5 min - 7 days) with real-time preview
-- 📋 **Short URLs** - Shorter file IDs for cleaner, easier-to-share links
+- ✅ **Short URLs** - 8-char URL-safe IDs (`SHORT_FILE_ID_PATTERN` in `backend/shared/validation.py`)
 
 ### New Content Types
 - 📋 **Self-destructing Voice Message** - Record and share encrypted audio messages
@@ -61,11 +61,15 @@
 - Real-time expiration preview in user's local timezone
 - Backend validates and accepts both preset strings and numeric minutes
 
-### 4. IP/Geo Restriction
-- Use MaxMind GeoIP or CloudFront geo headers
-- Allowlist/blocklist countries
-- Optional IP range restriction for corporate use
-- Privacy-preserving: no IP logging, just validation
+### 4. IP/Geo Restriction ✅
+- Per-secret country allowlist (ISO-3166-1 alpha-2, up to 10 countries)
+- Enforced in Lambda from the `CloudFront-Viewer-Country` header, before any state mutation, so a
+  blocked attempt burns neither a one-time secret nor a PIN attempt
+- Fails closed: an unknown country cannot open a restricted secret
+- The allowlist is a second factor shared out of band, like a Vault password — never named in the
+  link or in the refusal message
+- Country names from native `Intl.DisplayNames`; no bundled country data
+- Not shipped: CLI flag, IP/CIDR ranges, operator-side global blocking
 
 ### 5. Self-destructing Voice Message
 - MediaRecorder API in browser
@@ -80,9 +84,8 @@
 - Requires minimal identity (email) while preserving privacy
 - Use case: emergency access, digital inheritance
 
-### 7. Short URLs
-- Generate 6-8 character unique codes instead of full UUIDs
-- Add `short_code` field to DynamoDB record
+### 7. Short URLs ✅
+- 8-character URL-safe IDs instead of full UUIDs (the field is `file_id`, not `short_code`)
 - Reduces URL length by ~30 characters
 - Benefits: easier verbal sharing, cleaner look, better QR codes
 
@@ -94,11 +97,7 @@
 1. Multiple Files / Zip Bundle
 2. Custom Expiration Times
 3. Vault (Password Protection)
-
-### Quick Wins (Low Complexity)
 4. Short URLs
-
-### Medium Effort
 5. IP/Geo Restriction
 
 ### Larger Features
@@ -118,4 +117,4 @@
 
 ---
 
-*Last updated: January 2026*
+*Last updated: December 2026*

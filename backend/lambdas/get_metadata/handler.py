@@ -6,10 +6,10 @@ import time
 from typing import Any
 
 from shared.dynamo import get_file_record
-from shared.exceptions import ValidationError
+from shared.exceptions import GeoRestrictedError, ValidationError
 from shared.request_helpers import get_path_parameter
 from shared.response import error_response, success_response
-from shared.security import require_cloudfront_only
+from shared.security import ensure_geo_allowed, require_cloudfront_only
 from shared.validation import validate_file_id
 
 logger = logging.getLogger(__name__)
@@ -41,6 +41,8 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
 
         if not record:
             return error_response("File not found", 404)
+
+        ensure_geo_allowed(record, event)
 
         # Check if expired (DynamoDB TTL can take up to 48h)
         current_time = int(time.time())
@@ -74,6 +76,9 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
             response_data["download_count"] = record.get("download_count", 0)
 
         return success_response(response_data)
+
+    except GeoRestrictedError as e:
+        return error_response(str(e), 403, code="geo_restricted")
 
     except ValidationError as e:
         logger.warning(f"Validation error: {e}")

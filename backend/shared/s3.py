@@ -69,6 +69,10 @@ def generate_download_url(
     Returns:
         Presigned download URL
     """
+    # ponytail: a presigned URL is not geo-checked once issued - it works from
+    # any country for expires_in seconds. It is only ever issued after
+    # ensure_geo_allowed passes, and the window is 5 minutes. Upgrade path if
+    # this ever matters: serve bytes through the Lambda instead of redirecting.
     try:
         url = s3_client.generate_presigned_url(
             "get_object",

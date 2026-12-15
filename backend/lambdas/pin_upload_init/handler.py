@@ -16,7 +16,12 @@ from shared.request_helpers import get_source_ip, parse_json_body
 from shared.response import error_response, success_response
 from shared.s3 import generate_upload_url
 from shared.security import hash_ip_secure, require_cloudfront_and_auth
-from shared.validation import validate_file_size, validate_pin, validate_ttl
+from shared.validation import (
+    validate_allowed_countries,
+    validate_file_size,
+    validate_pin,
+    validate_ttl,
+)
 
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
@@ -59,7 +64,8 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
         "file_size": 1024,
         "pin": "7a2B",
         "ttl": "1h",
-        "recaptcha_token": "token"
+        "recaptcha_token": "token",
+        "allowed_countries": ["UA", "PL"]  // optional; opens only from these
     }
 
     Expected request body (text):
@@ -90,6 +96,7 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
         # Validate inputs
         validate_ttl(ttl)
         validate_pin(pin)
+        allowed_countries = validate_allowed_countries(body.get("allowed_countries"))
 
         # Generate salt and hash the PIN (PIN itself is never stored or logged)
         salt = generate_salt()
@@ -125,6 +132,7 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
                         content_type="text",
                         encrypted_text=encrypted_text,
                         one_time=(access_mode == "one_time"),
+                        allowed_countries=allowed_countries,
                     )
 
                     logger.info(f"PIN text created: file_id={candidate_id}, ttl={ttl}")
@@ -154,6 +162,7 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
                         s3_key=s3_key,
                         file_name=file_name,
                         one_time=(access_mode == "one_time"),
+                        allowed_countries=allowed_countries,
                     )
 
                     upload_url = generate_upload_url(

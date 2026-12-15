@@ -97,6 +97,8 @@
       </div>
     </div>
 
+    <CountrySelector v-model="allowedCountries" />
+
     <!-- Upload Button -->
     <button class="btn-primary" :disabled="!canUpload || isUploading" @click="handleUpload">
       {{ activeTab === 'text' ? $t('upload.pin.encryptShare') : $t('upload.pin.encryptUpload') }}
@@ -109,6 +111,7 @@
 <script setup>
 import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import CountrySelector from '../../components/CountrySelector.vue';
 import DropZone from '../../components/DropZone.vue';
 import ProgressBar from '../../components/ProgressBar.vue';
 import { useRecaptcha } from '../../composables/useRecaptcha.js';
@@ -130,6 +133,7 @@ const textInput = ref('');
 const pin = ref('');
 const oneTime = ref(true);
 const ttl = ref('24h');
+const allowedCountries = ref([]);
 const isUploading = ref(false);
 const progress = ref(0);
 const progressText = ref('');
@@ -257,6 +261,7 @@ async function handleFileUpload(accessMode) {
     const initResponse = await callPinUploadApi({
         content_type: 'file', file_size: fileToUpload.size, file_name: fileName,
         pin: pin.value, ttl: ttl.value, access_mode: accessMode, recaptcha_token: recaptchaToken,
+        allowed_countries: allowedCountries.value,
     });
 
     const { file_id, upload_url, salt, expires_at } = initResponse;
@@ -290,6 +295,7 @@ async function handleTextUpload(accessMode) {
     const initResponse = await callPinUploadApi({
         content_type: 'file', file_size: textBlob.size, file_name: 'secret.txt',
         pin: pin.value, ttl: ttl.value, access_mode: accessMode, recaptcha_token: recaptchaToken,
+        allowed_countries: allowedCountries.value,
     });
 
     const { file_id, upload_url, salt, expires_at } = initResponse;

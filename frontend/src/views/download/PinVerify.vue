@@ -120,7 +120,7 @@ import PinCodeEntry from '../../components/PinCodeEntry.vue';
 import ProgressBar from '../../components/ProgressBar.vue';
 import { useRecaptcha } from '../../composables/useRecaptcha.js';
 import { useClipboard } from '../../composables/useClipboard.js';
-import { API_BASE } from '../../lib/api.js';
+import { API_BASE, geoRestrictedError } from '../../lib/api.js';
 import * as CryptoModule from '../../lib/crypto.js';
 
 const { t } = useI18n();
@@ -190,7 +190,9 @@ async function handleCodeSubmit(code) {
 
         if (!response.ok) {
             const errorData = await response.json().catch(() => ({}));
-            const errorMsg = errorData.error || `Request failed: ${response.status}`;
+            const errorMsg = geoRestrictedError(errorData)
+                ? t('components.geo.blocked')
+                : errorData.error || `Request failed: ${response.status}`;
 
             if (errorMsg.toLowerCase().includes('locked')) {
                 showLocked(errorData.locked_until);
@@ -260,7 +262,9 @@ async function handlePinVerify() {
 
         if (!response.ok) {
             const errorData = await response.json().catch(() => ({}));
-            const errorMsg = errorData.error || `Verification failed: ${response.status}`;
+            const errorMsg = geoRestrictedError(errorData)
+                ? t('components.geo.blocked')
+                : errorData.error || `Verification failed: ${response.status}`;
 
             if (errorMsg.toLowerCase().includes('locked')) {
                 clearInterval(timerInterval);

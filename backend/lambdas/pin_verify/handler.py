@@ -11,11 +11,11 @@ from shared.dynamo import (
     verify_pin_and_download,
 )
 from shared.exceptions import (
+    CountryNotAllowedError,
     FileAlreadyDownloadedError,
     FileExpiredError,
     FileLockedException,
     FileNotFoundError,
-    GeoRestrictedError,
     SessionExpiredError,
     ValidationError,
 )
@@ -96,8 +96,8 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
                 }
             )
 
-    except GeoRestrictedError as e:
-        return error_response(str(e), 403, code="geo_restricted")
+    except CountryNotAllowedError as e:
+        return error_response(str(e), 403, code="country_not_allowed")
     except ValidationError as e:
         msg = str(e)
         if "attempts left" in msg:

@@ -7,11 +7,11 @@ from typing import Any
 from shared.constants import ACCESS_MODE_MULTI, DOWNLOAD_URL_EXPIRY_SECONDS
 from shared.dynamo import get_file_record, increment_vault_download, reserve_download
 from shared.exceptions import (
+    CountryNotAllowedError,
     FileAlreadyDownloadedError,
     FileExpiredError,
     FileNotFoundError,
     FileReservedError,
-    GeoRestrictedError,
     ValidationError,
 )
 from shared.request_helpers import get_path_parameter
@@ -119,8 +119,8 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
                 }
             )
 
-    except GeoRestrictedError as e:
-        return error_response(str(e), 403, code="geo_restricted")
+    except CountryNotAllowedError as e:
+        return error_response(str(e), 403, code="country_not_allowed")
 
     except ValidationError as e:
         logger.warning(f"Validation error: {e}")

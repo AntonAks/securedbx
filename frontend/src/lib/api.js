@@ -14,6 +14,6 @@ export const MAX_FILE_SIZE = 500 * 1024 * 1024; // 500 MB
  * @param {{error?: string, code?: string}} errorData
  * @returns {boolean}
  */
-export function geoRestrictedError(errorData) {
-    return errorData?.code === 'geo_restricted';
+export function countryNotAllowedError(errorData) {
+    return errorData?.code === 'country_not_allowed';
 }

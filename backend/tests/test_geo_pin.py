@@ -46,7 +46,7 @@ class TestPinVerifyGeoEnforcement:
             )
         status, body = _parse_response(response)
         assert status == 403
-        assert body["code"] == "geo_restricted"
+        assert body["code"] == "country_not_allowed"
 
     def test_blocked_attempt_does_not_consume_a_pin_attempt(self):
         """Otherwise a blocked viewer could lock out the legitimate recipient."""
@@ -110,7 +110,7 @@ class TestPinInitiateGeoEnforcement:
             response = pin_initiate_handler(_event({"file_id": "482973"}, country="DE"), None)
         status, body = _parse_response(response)
         assert status == 403
-        assert body["code"] == "geo_restricted"
+        assert body["code"] == "country_not_allowed"
 
     def test_blocked_attempt_does_not_open_a_session(self):
         """session_expires lives on the record, so an opened session would be

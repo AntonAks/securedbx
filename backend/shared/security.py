@@ -12,7 +12,7 @@ from typing import Any
 import boto3
 import requests
 
-from shared.exceptions import GeoRestrictedError
+from shared.exceptions import CountryNotAllowedError
 
 logger = logging.getLogger(__name__)
 
@@ -359,8 +359,8 @@ UNKNOWN_COUNTRY = "ZZ"
 
 # Refusal copy: names the reason, never the allowed countries. The allowlist is
 # a second factor the sender shares out of band, like a Vault password.
-GEO_REFUSAL_MESSAGE = (
-    "The author restricted access by country. "
+COUNTRY_NOT_ALLOWED_MESSAGE = (
+    "The author allowed this secret only from certain countries. "
     "You are opening from a different network - use the one you were told."
 )
 
@@ -402,7 +402,7 @@ def ensure_geo_allowed(record: dict[str, Any], event: dict[str, Any]) -> None:
         event: Lambda event from API Gateway
 
     Raises:
-        GeoRestrictedError: If the record is restricted and the viewer's
+        CountryNotAllowedError: If the record is restricted and the viewer's
             country is unknown or not allowed
     """
     allowed = record.get("allowed_countries") or []
@@ -412,7 +412,7 @@ def ensure_geo_allowed(record: dict[str, Any], event: dict[str, Any]) -> None:
     country = get_viewer_country(event)
     if country is None or country == UNKNOWN_COUNTRY or country not in set(allowed):
         logger.warning(
-            f"Geo-restricted access blocked: file_id={record.get('file_id')}, "
+            f"Country not allowed: file_id={record.get('file_id')}, "
             f"viewer_country={country or 'unknown'}"
         )
-        raise GeoRestrictedError(GEO_REFUSAL_MESSAGE)
+        raise CountryNotAllowedError(COUNTRY_NOT_ALLOWED_MESSAGE)

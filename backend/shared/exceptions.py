@@ -49,7 +49,7 @@ class SessionExpiredError(SdbxError):
     pass
 
 
-class GeoRestrictedError(SdbxError):
+class CountryNotAllowedError(SdbxError):
     """Viewer's country is not in the secret's allowlist."""
 
     pass

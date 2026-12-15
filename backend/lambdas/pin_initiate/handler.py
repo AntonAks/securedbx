@@ -6,11 +6,11 @@ from typing import Any
 
 from shared.dynamo import get_file_record, initiate_pin_session
 from shared.exceptions import (
+    CountryNotAllowedError,
     FileAlreadyDownloadedError,
     FileExpiredError,
     FileLockedException,
     FileNotFoundError,
-    GeoRestrictedError,
     ValidationError,
 )
 from shared.request_helpers import parse_json_body
@@ -56,8 +56,8 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
             }
         )
 
-    except GeoRestrictedError as e:
-        return error_response(str(e), 403, code="geo_restricted")
+    except CountryNotAllowedError as e:
+        return error_response(str(e), 403, code="country_not_allowed")
     except ValidationError as e:
         logger.warning(f"Validation error: {e}")
         return error_response(str(e), 400)

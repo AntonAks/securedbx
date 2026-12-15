@@ -60,7 +60,7 @@ def error_response(
         status_code: HTTP status code (default: 400)
         additional_headers: Optional additional headers to include
         code: Optional stable machine-readable error code for clients that need
-            to localise the message (e.g. "geo_restricted")
+            to localise the message (e.g. "country_not_allowed")
 
     Returns:
         Lambda response dict with statusCode, headers, and error body

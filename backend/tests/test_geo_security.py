@@ -1,7 +1,7 @@
 """Unit tests for geo enforcement helpers - pure logic, no AWS calls."""
 
 import pytest
-from shared.exceptions import GeoRestrictedError
+from shared.exceptions import CountryNotAllowedError
 from shared.security import ensure_geo_allowed, get_viewer_country
 
 
@@ -50,22 +50,22 @@ class TestEnsureGeoAllowed:
         ensure_geo_allowed({"file_id": "abc"}, _event())
 
     def test_blocks_disallowed_country(self):
-        with pytest.raises(GeoRestrictedError):
+        with pytest.raises(CountryNotAllowedError):
             ensure_geo_allowed({"allowed_countries": ["UA"]}, _event("DE"))
 
     def test_blocks_when_header_missing(self):
         """Fail closed: no country means no access to a restricted secret."""
-        with pytest.raises(GeoRestrictedError):
+        with pytest.raises(CountryNotAllowedError):
             ensure_geo_allowed({"allowed_countries": ["UA"]}, _event())
 
     def test_blocks_unknown_country_sentinel(self):
-        with pytest.raises(GeoRestrictedError):
+        with pytest.raises(CountryNotAllowedError):
             ensure_geo_allowed({"allowed_countries": ["UA"]}, _event("ZZ"))
 
     def test_error_message_does_not_leak_allowed_countries(self):
         """The allowlist is a second factor shared out of band - printing it in
         the refusal hands it to anyone holding the link."""
-        with pytest.raises(GeoRestrictedError) as exc:
+        with pytest.raises(CountryNotAllowedError) as exc:
             ensure_geo_allowed({"allowed_countries": ["UA", "PL"]}, _event("DE"))
         message = str(exc.value)
         assert "UA" not in message

@@ -6,7 +6,7 @@ import time
 from typing import Any
 
 from shared.dynamo import get_file_record
-from shared.exceptions import GeoRestrictedError, ValidationError
+from shared.exceptions import CountryNotAllowedError, ValidationError
 from shared.request_helpers import get_path_parameter
 from shared.response import error_response, success_response
 from shared.security import ensure_geo_allowed, require_cloudfront_only
@@ -77,8 +77,8 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
 
         return success_response(response_data)
 
-    except GeoRestrictedError as e:
-        return error_response(str(e), 403, code="geo_restricted")
+    except CountryNotAllowedError as e:
+        return error_response(str(e), 403, code="country_not_allowed")
 
     except ValidationError as e:
         logger.warning(f"Validation error: {e}")

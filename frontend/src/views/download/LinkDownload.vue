@@ -97,7 +97,7 @@ import { useI18n } from 'vue-i18n';
 import ProgressBar from '../../components/ProgressBar.vue';
 import { useRecaptcha } from '../../composables/useRecaptcha.js';
 import { useClipboard } from '../../composables/useClipboard.js';
-import { API_BASE, geoRestrictedError } from '../../lib/api.js';
+import { API_BASE, countryNotAllowedError } from '../../lib/api.js';
 import { formatFileSize, formatTimeRemaining, getCurrentTimestamp } from '../../lib/utils.js';
 import * as CryptoModule from '../../lib/crypto.js';
 
@@ -152,7 +152,7 @@ async function checkFileAvailability() {
         if (response.status === 410) { showError(t('download.link.fileExpired')); return; }
         if (!response.ok) {
             const errorData = await response.json().catch(() => ({}));
-            if (geoRestrictedError(errorData)) { showError(t('components.geo.blocked')); return; }
+            if (countryNotAllowedError(errorData)) { showError(t('components.geo.blocked')); return; }
             throw new Error(`API error: ${response.status}`);
         }
 
@@ -202,7 +202,7 @@ async function handleDownload() {
         if (response.status === 410) throw new Error(t('download.link.fileExpired'));
         if (!response.ok) {
             const errorData = await response.json().catch(() => ({}));
-            if (geoRestrictedError(errorData)) throw new Error(t('components.geo.blocked'));
+            if (countryNotAllowedError(errorData)) throw new Error(t('components.geo.blocked'));
             throw new Error(`Download request failed: ${response.status}`);
         }
 

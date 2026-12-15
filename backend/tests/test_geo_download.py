@@ -43,7 +43,7 @@ class TestDownloadGeoEnforcement:
             response = download_handler(_event(country="DE"), None)
         status, body = _parse_response(response)
         assert status == 403
-        assert body["code"] == "geo_restricted"
+        assert body["code"] == "country_not_allowed"
 
     def test_blocked_attempt_does_not_reserve_the_secret(self):
         """A blocked viewer must not burn a one-time secret."""
@@ -110,7 +110,7 @@ class TestMetadataGeoEnforcement:
             response = metadata_handler(_event(country="DE"), None)
         status, body = _parse_response(response)
         assert status == 403
-        assert body["code"] == "geo_restricted"
+        assert body["code"] == "country_not_allowed"
 
     def test_allowed_country_returns_metadata(self):
         with patch("lambdas.get_metadata.handler.get_file_record", return_value=_record()):
